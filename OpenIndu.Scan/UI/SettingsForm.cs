@@ -212,7 +212,9 @@ public sealed class SettingsForm : Form
         plc.Controls.Add(BuildPlcCards());
         var scanners = new TabPage(Tr("扫码设备")) { BackColor = Theme.PageBg, Padding = new Padding(8) };
         scanners.Controls.Add(scannerSplit);
-        var system = new TabPage(Tr("运行与存储")) { BackColor = Theme.PageBg, Padding = new Padding(8), AutoScroll = true };
+        // Keep the full-height webhook card inside the viewport at the tested
+        // compact window sizes while retaining the standard top/side gutters.
+        var system = new TabPage(Tr("运行与存储")) { BackColor = Theme.PageBg, Padding = new Padding(8, 8, 8, 0), AutoScroll = true };
         system.AutoScrollMinSize = new Size(0, 654); // include the last card and its bottom padding in the scroll extent
         var mode = BuildModeGroup();
         mode.Dock = DockStyle.Top;
