@@ -4,7 +4,8 @@
     <InstallerPlatform>x64</InstallerPlatform>
     <SuppressIces>ICE60;ICE91</SuppressIces>
     <ProductVersion Condition="'$(ProductVersion)' == ''">0.0.1</ProductVersion>
-    <DefineConstants>ProductVersion=$(ProductVersion)</DefineConstants>
+    <BrandingBanner Condition="'$(BrandingBanner)' == ''">$(MSBuildThisFileDirectory)BrandingBanner.bmp</BrandingBanner>
+    <DefineConstants>ProductVersion=$(ProductVersion);BrandingBanner=$(BrandingBanner)</DefineConstants>
     <OutputName>openIndu-Scan-$(ProductVersion)-win-x64</OutputName>
     <OutputPath>$(MSBuildThisFileDirectory)..\..\artifacts\installer\</OutputPath>
   </PropertyGroup>

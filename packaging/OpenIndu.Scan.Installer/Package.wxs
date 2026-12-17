@@ -12,6 +12,10 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of openIndu Scan is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="OpenInduScanIcon" SourceFile="..\..\OpenIndu.Scan\resources\openindu.ico" />
+    <Property Id="ARPPRODUCTICON" Value="OpenInduScanIcon" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/openIndu/openindu-scan" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.BrandingBanner)" />
 
     <Feature Id="Complete" Title="openIndu Scan" Level="1">
       <ComponentGroupRef Id="PayloadComponents" />
@@ -27,7 +31,6 @@
         <RemoveFolder Id="RemoveProgramsFolderOnUninstall" On="uninstall" />
         <RegistryValue Root="HKCU" Key="Software\openIndu\Scan" Name="ProgramsFolder" Type="integer" Value="1" KeyPath="yes" />
       </Component>
-
       <Component Id="StartMenuShortcut" Directory="OpenInduScanStartMenuFolder">
         <Shortcut
           Id="OpenInduScanShortcut"
@@ -36,6 +39,20 @@
           Target="[INSTALLFOLDER]OpenIndu.Scan.exe"
           WorkingDirectory="INSTALLFOLDER"
           Icon="OpenInduScanIcon" />
+        <Shortcut
+          Id="OpenInduScanDesktopShortcut"
+          Name="openIndu Scan"
+          Description="Industrial barcode acquisition and traceability"
+          Directory="DesktopFolder"
+          Target="[INSTALLFOLDER]OpenIndu.Scan.exe"
+          WorkingDirectory="INSTALLFOLDER"
+          Icon="OpenInduScanIcon" />
+        <Shortcut
+          Id="OpenInduScanUninstallShortcut"
+          Name="Uninstall openIndu Scan"
+          Description="Uninstall openIndu Scan"
+          Target="[SystemFolder]msiexec.exe"
+          Arguments="/x [ProductCode]" />
         <RemoveFolder Id="RemoveStartMenuFolder" On="uninstall" />
         <RegistryValue Root="HKCU" Key="Software\openIndu\Scan" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
       </Component>

@@ -145,7 +145,7 @@ dotnet run --project OpenIndu.Scan -c Release
 
 ## Windows 安装包
 
-创建版本标签后，GitHub Actions 会生成自包含的 Windows x64 MSI，并发布到 [GitHub Releases](https://github.com/openIndu/openindu-scan/releases)。安装包仅为当前 Windows 用户安装，并创建开始菜单快捷方式。数据看板需要 Microsoft Edge WebView2 Runtime；安装包不包含扫码器厂商 SDK。
+创建版本标签后，GitHub Actions 会生成自包含的 Windows x64 MSI，并发布到 [GitHub Releases](https://github.com/openIndu/openindu-scan/releases)。安装包仅为当前 Windows 用户安装，并创建桌面与开始菜单快捷方式。可在“设置 > 应用 > 已安装的应用”中卸载，或使用开始菜单里的卸载入口。数据看板需要 Microsoft Edge WebView2 Runtime；安装包不包含扫码器厂商 SDK。
 
 默认配置使用模拟模式。启用真实设备前，需要验证 IP 地址、触发指令、报文分帧、编码、未读码文本和 PLC 回写。
 

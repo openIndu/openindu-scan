@@ -145,7 +145,7 @@ dotnet run --project OpenIndu.Scan -c Release
 
 ## Windows installer
 
-Tagged releases publish a self-contained Windows x64 MSI on the [GitHub Releases](https://github.com/openIndu/openindu-scan/releases) page. The MSI installs for the current Windows user and creates a Start menu shortcut. Microsoft Edge WebView2 Runtime is required for the dashboard; scanner vendor SDKs are not bundled.
+Tagged releases publish a self-contained Windows x64 MSI on the [GitHub Releases](https://github.com/openIndu/openindu-scan/releases) page. The MSI installs for the current Windows user and creates desktop and Start menu shortcuts. Uninstall from Windows Settings > Apps > Installed apps, or use the Start menu uninstall shortcut. Microsoft Edge WebView2 Runtime is required for the dashboard; scanner vendor SDKs are not bundled.
 
 The default configuration uses simulation mode. Validate IP addresses, trigger commands, framing, encoding, no-read text, and PLC write-back before enabling real-device mode.
 

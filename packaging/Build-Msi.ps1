@@ -3,7 +3,7 @@ param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string] $Version,
 
-    [string] $PublishRoot = (Join-Path $PSScriptRoot 'artifacts/publish')
+    [string] $PublishRoot = (Join-Path $PSScriptRoot 'artifacts/publish-msi')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,6 +11,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $publishPath = [IO.Path]::GetFullPath($PublishRoot)
 $installerProject = Join-Path $PSScriptRoot 'OpenIndu.Scan.Installer/OpenIndu.Scan.Installer.wixproj'
 $generatedWxs = Join-Path $PSScriptRoot 'OpenIndu.Scan.Installer/GeneratedPayload.wxs'
+$brandingBanner = Join-Path $PSScriptRoot 'OpenIndu.Scan.Installer/BrandingBanner.bmp'
 $outputDir = Join-Path $repoRoot 'artifacts/installer'
 
 if (-not (Test-Path -LiteralPath $publishPath -PathType Container)) {
@@ -49,8 +50,18 @@ function Get-RelativePath([string] $basePath, [string] $targetPath) {
     return [Uri]::UnescapeDataString($baseUri.MakeRelativeUri($targetUri).ToString()).Replace('/', [IO.Path]::DirectorySeparatorChar)
 }
 
+if (-not (Test-Path -LiteralPath $brandingBanner -PathType Leaf)) {
+    throw "Installer logo banner not found: $brandingBanner"
+}
+
 $files = @(Get-ChildItem -LiteralPath $publishPath -File -Recurse | Sort-Object FullName)
 if ($files.Count -eq 0) { throw "Publish directory is empty: $publishPath" }
+$runtimeDlls = @($files | Where-Object Extension -eq '.dll')
+if ($runtimeDlls.Count -gt 0) {
+    throw 'The publish folder still contains loose DLLs. Publish with -p:PublishSingleFile=true and -p:IncludeNativeLibrariesForSelfExtract=true, using a clean output folder.'
+}
+$files | Where-Object { $_.Extension -in '.pdb', '.xml' } | Remove-Item -Force
+$files = @(Get-ChildItem -LiteralPath $publishPath -File -Recurse | Sort-Object FullName)
 
 $directories = [Collections.Generic.Dictionary[string, string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($file in $files) {
@@ -113,7 +124,7 @@ foreach ($relativeDirectory in ($directories.Keys | Sort-Object -Property @{ Exp
 
 [IO.File]::WriteAllText($generatedWxs, $builder.ToString(), [Text.UTF8Encoding]::new($false))
 try {
-    dotnet build $installerProject --configuration Release "-p:ProductVersion=$Version"
+    dotnet build $installerProject --configuration Release "-p:ProductVersion=$Version" "-p:BrandingBanner=$brandingBanner"
     if ($LASTEXITCODE -ne 0) { throw "WiX build failed with exit code $LASTEXITCODE" }
 
     $msi = Get-ChildItem -LiteralPath $outputDir -Filter "openIndu-Scan-$Version-win-x64.msi" -File | Select-Object -First 1

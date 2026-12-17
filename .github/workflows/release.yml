@@ -33,19 +33,21 @@ jobs:
           }
           "PRODUCT_VERSION=$version" >> $env:GITHUB_ENV
 
-      - name: Publish self-contained Windows application
+      - name: Publish single-file self-contained Windows application
         run: >-
           dotnet publish OpenIndu.Scan/OpenIndu.Scan.csproj
           --configuration Release
           --runtime win-x64
           --self-contained true
-          --output artifacts/publish
+          --output artifacts/publish-msi
           -p:Version=${{ env.PRODUCT_VERSION }}
           -p:BuildScannerPlugins=false
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
 
       - name: Build MSI
         shell: pwsh
-        run: ./packaging/Build-Msi.ps1 -Version $env:PRODUCT_VERSION -PublishRoot "$env:GITHUB_WORKSPACE\artifacts\publish"
+        run: ./packaging/Build-Msi.ps1 -Version $env:PRODUCT_VERSION -PublishRoot "$env:GITHUB_WORKSPACE\artifacts\publish-msi"
 
       - name: Publish GitHub Release
         shell: pwsh
