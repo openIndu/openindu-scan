@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Cognex.DataMan.ScannerSdk</AssemblyName>
+    <RootNamespace>OpenIndu.Scan.Plugins.Cognex</RootNamespace>
+    <CognexSdkRoot Condition="'$(CognexSdkRoot)' == ''">$(ProgramFiles(x86))\Cognex\DataMan\DataMan Software v26.2.0</CognexSdkRoot>
+    <OpenInduScanAssembly Condition="'$(OpenInduScanAssembly)' == ''">$(MSBuildThisFileDirectory)..\..\OpenIndu.Scan\bin\$(Configuration)\net8.0-windows\OpenIndu.Scan.dll</OpenInduScanAssembly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="OpenIndu.Scan" HintPath="$(OpenInduScanAssembly)" Private="false" />
+    <Reference Include="Cognex.DataMan.SDK.PC" HintPath="$(CognexSdkRoot)\Cognex.DataMan.SDK.PC.dll" Private="true" />
+  </ItemGroup>
+
+  <Target Name="ValidateCognexSdk" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(OpenInduScanAssembly)')" Text="OpenIndu.Scan.dll was not found. Build the main app before building scanner SDK plugins." />
+    <Error Condition="!Exists('$(CognexSdkRoot)\Cognex.DataMan.SDK.PC.dll')" Text="Cognex.DataMan.SDK.PC.dll not found. Set CognexSdkRoot to the installed DataMan Software directory." />
+  </Target>
+</Project>

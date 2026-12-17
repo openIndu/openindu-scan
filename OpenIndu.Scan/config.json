@@ -1,0 +1,39 @@
+{
+  "RunMode": "Sim",
+  "SimAutoTrigger": true,
+  "SimTriggerIntervalMs": 8000,
+  "DuplicateTransmissionWindowMs": 500,
+  "Plc": {
+    "Enabled": true,
+    "Protocol": "Mc3E",
+    "Ip": "192.0.2.39",
+    "Port": 2000,
+    "PollIntervalMs": 100,
+    "HeartbeatEnabled": true,
+    "HeartbeatDevice": "D900",
+    "HeartbeatIntervalMs": 1000,
+    "WordRules": []
+  },
+  "Scanners": [
+    {
+      "Name": "进料口扫码枪",
+      "Brand": "Generic",
+      "Model": "其他",
+      "Enabled": true,
+      "Role": "TcpClient",
+      "Transport": "Tcp",
+      "Ip": "192.0.2.10",
+      "Port": 9004,
+      "Mode": "Passive",
+      "TriggerCommand": "",
+      "Terminator": "\\r\\n",
+      "ResultPrefix": "",
+      "EncodingName": "ASCII",
+      "TimeoutMs": 3000
+    }
+  ],
+  "ScanMode": "PlcTrigger",
+  "Language": "zh-CN",
+  "Storage": { "DataDir": "data", "CsvDir": "export" },
+  "AutoStart": false
+}

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Keyence.ScannerSdk</AssemblyName>
+    <RootNamespace>OpenIndu.Scan.Plugins.Keyence</RootNamespace>
+    <KeyenceSdkRoot Condition="'$(KeyenceSdkRoot)' == ''">$(MSBuildThisFileDirectory)sdk\x64</KeyenceSdkRoot>
+    <OpenInduScanAssembly Condition="'$(OpenInduScanAssembly)' == ''">$(MSBuildThisFileDirectory)..\..\OpenIndu.Scan\bin\$(Configuration)\net8.0-windows\OpenIndu.Scan.dll</OpenInduScanAssembly>
+    <!-- Build the optional adapter directly into the host's dynamic plugin directory. -->
+    <OutputPath Condition="'$(ScannerPluginOutputRoot)' == ''">..\..\OpenIndu.Scan\bin\$(Configuration)\net8.0-windows\plugins\scanners\keyence\</OutputPath>
+    <OutputPath Condition="'$(ScannerPluginOutputRoot)' != ''">$(ScannerPluginOutputRoot)keyence\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\OpenIndu.Scan\OpenIndu.Scan.csproj" ReferenceOutputAssembly="false" />
+    <Reference Include="OpenIndu.Scan" HintPath="$(OpenInduScanAssembly)" Private="false" />
+    <Reference Include="Keyence.AutoID.SDK" HintPath="$(KeyenceSdkRoot)\Keyence.AutoID.SDK.dll" Private="true" />
+    <Reference Include="Communication" HintPath="$(KeyenceSdkRoot)\Communication.dll" Private="true" />
+    <Reference Include="VncClientControlCommon" HintPath="$(KeyenceSdkRoot)\VncClientControlCommon.dll" Private="true" />
+    <Reference Include="VncClientControlCommonLib" HintPath="$(KeyenceSdkRoot)\VncClientControlCommonLib.dll" Private="true" />
+  </ItemGroup>
+
+  <Target Name="ValidateKeyenceSdk" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(OpenInduScanAssembly)')" Text="OpenIndu.Scan.dll was not found. Build the main app before building scanner SDK plugins." />
+    <Error Condition="!Exists('$(KeyenceSdkRoot)\Keyence.AutoID.SDK.dll')" Text="KEYENCE SR SDK 8.71 x64 files not found. Set KeyenceSdkRoot to the extracted SDK/x64 directory." />
+    <Error Condition="!Exists('$(KeyenceSdkRoot)\Communication.dll')" Text="KEYENCE Communication.dll not found under KeyenceSdkRoot." />
+    <Error Condition="!Exists('$(KeyenceSdkRoot)\VncClientControlCommon.dll')" Text="KEYENCE VncClientControlCommon.dll not found under KeyenceSdkRoot." />
+    <Error Condition="!Exists('$(KeyenceSdkRoot)\VncClientControlCommonLib.dll')" Text="KEYENCE VncClientControlCommonLib.dll not found under KeyenceSdkRoot." />
+  </Target>
+</Project>

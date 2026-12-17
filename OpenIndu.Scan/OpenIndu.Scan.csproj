@@ -1,0 +1,118 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>resources\openindu.ico</ApplicationIcon>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.0.1</Version>
+    <AssemblyTitle>openIndu Scan 视觉扫码系统</AssemblyTitle>
+    <Product>openIndu Scan 视觉扫码系统</Product>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <BuildScannerPlugins Condition="'$(BuildScannerPlugins)' == ''">true</BuildScannerPlugins>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.21" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" PrivateAssets="all" />
+    <PackageReference Include="S7netplus" Version="0.20.0" />
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+  </ItemGroup>
+
+  <!-- Apache PLC4X 的 .NET 库(plc4net)。公共 NuGet 上没有发布包,这里直接引用从源码编译出的 DLL:
+       文件在 lib\plc4net,来源提交、校验值和更新方法见该目录的 README;第三方依赖仍通过 NuGet 解析。 -->
+  <ItemGroup>
+    <Reference Include="plc4net-api">
+      <HintPath>lib\plc4net\plc4net-api.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="plc4net-spi">
+      <HintPath>lib\plc4net\plc4net-spi.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="plc4net-transports-tcp">
+      <HintPath>lib\plc4net\plc4net-transports-tcp.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="plc4net-transports-udp">
+      <HintPath>lib\plc4net\plc4net-transports-udp.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="plc4net-transports-cotp">
+      <HintPath>lib\plc4net\plc4net-transports-cotp.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="plc4net-transports-serial">
+      <HintPath>lib\plc4net\plc4net-transports-serial.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="plc4net-driver-s7">
+      <HintPath>lib\plc4net\plc4net-driver-s7.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="plc4net-driver-modbus">
+      <HintPath>lib\plc4net\plc4net-driver-modbus.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="plc4net-driver-slmp">
+      <HintPath>lib\plc4net\plc4net-driver-slmp.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="config.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- M5:社区官方 Logo(workspace logo/openindu_logo.jpg,288x288),按原比例展示不重绘不拉伸 -->
+    <None Update="resources\openindu_logo.jpg;resources\openindu_logo_full.jpg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="resources\dashboard\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OpenIndu.Scan.Tests" />
+  </ItemGroup>
+
+  <!-- WebView2's package adds WPF even in a WinForms-only project; remove that unused
+       assembly to avoid WindowsBase 4/5 binding conflicts. -->
+  <Target Name="RemoveUnusedWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.FileName)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A direct build/run of the host should have the bundled adapters too. The
+       plugin projects reference this host only for the contract, so suppress
+       this target while they are being built to avoid a recursive build. -->
+  <Target Name="BuildBundledScannerPlugins" AfterTargets="Build"
+          Condition="'$(BuildScannerPlugins)' == 'true' and '$(BuildingSolutionFile)' != 'true'">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\OpenIndu.Scan.Plugins\Keyence\Keyence.ScannerSdk.csproj"
+             Properties="Configuration=$(Configuration);BuildScannerPlugins=false;ScannerPluginOutputRoot=$(TargetDir)plugins\scanners\"
+             Condition="Exists('$(MSBuildThisFileDirectory)..\OpenIndu.Scan.Plugins\Keyence\sdk\x64\Keyence.AutoID.SDK.dll')" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\OpenIndu.Scan.Plugins\Hikrobot\Hikrobot.ScannerSdk.csproj"
+             Properties="Configuration=$(Configuration);BuildScannerPlugins=false;ScannerPluginOutputRoot=$(TargetDir)plugins\scanners\"
+             Condition="Exists('$(MSBuildThisFileDirectory)..\OpenIndu.Scan.Plugins\Hikrobot\sdk')" />
+  </Target>
+
+  <!-- Keep self-contained/published builds just as complete as bin builds. -->
+  <Target Name="PublishBundledScannerPlugins" AfterTargets="Publish"
+          Condition="'$(BuildScannerPlugins)' == 'true' and '$(BuildingSolutionFile)' != 'true' and '$(PublishDir)' != ''">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\OpenIndu.Scan.Plugins\Keyence\Keyence.ScannerSdk.csproj"
+             Properties="Configuration=$(Configuration);BuildScannerPlugins=false;ScannerPluginOutputRoot=$(PublishDir)plugins\scanners\"
+             Condition="Exists('$(MSBuildThisFileDirectory)..\OpenIndu.Scan.Plugins\Keyence\sdk\x64\Keyence.AutoID.SDK.dll')" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\OpenIndu.Scan.Plugins\Hikrobot\Hikrobot.ScannerSdk.csproj"
+             Properties="Configuration=$(Configuration);BuildScannerPlugins=false;ScannerPluginOutputRoot=$(PublishDir)plugins\scanners\"
+             Condition="Exists('$(MSBuildThisFileDirectory)..\OpenIndu.Scan.Plugins\Hikrobot\sdk')" />
+  </Target>
+
+  <ItemGroup>
+    <EmbeddedResource Include="resources\openindu.ico" LogicalName="OpenIndu.Scan.AppIcon" />
+  </ItemGroup>
+</Project>

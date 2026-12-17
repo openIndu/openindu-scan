@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="echarts.min.js"></script>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; padding: 10px; background: #eef2f6; font: 13px "Microsoft YaHei UI",sans-serif; color: #303841 }
+    .plots, .cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px }
+    .cards { grid-template-columns: repeat(5,minmax(0,1fr)); margin-bottom: 9px }
+    article { padding: 10px 12px; background: white; border: 1px solid #b8c1cb; border-radius: 3px }
+    h2 { color: #294e70; font-size: 14px; margin: 0 0 5px }
+    .wide { grid-column: 1 / -1 }
+    .chart { height: clamp(185px, 26vh, 285px) }
+    .summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 9px }
+    .summary h2 { margin: 0 }
+    .summary span { font-size: 14px }
+    .ok { color: #187745 }
+    .ng { color: #b23d3d }
+    .section { display: flex; gap: 12px; align-items: baseline; margin: 16px 0 5px; flex-wrap: wrap }
+    small, .cards article { color: #68727e; font-size: 12px }
+    .cards strong { display: block; font-size: 20px; color: #294e70; margin: 3px 0 }
+    .cards div { line-height: 1.7 }
+    .details { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 9px }
+    table { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100% }
+    th,td { text-align: right; padding: 5px 8px; border-bottom: 1px solid #e9eff5 }
+    th { background: #eef4fa; color: #294e70 }
+    th:first-child,td:first-child { text-align: left }
+    tbody.stopped { position: relative }
+    tbody.stopped::after {
+      content: var(--stopped-label, '设备已停止'); position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(200,205,211,.78); color: #bc2525; font-size: 22px; font-weight: bold
+    }
+    .section:first-child { margin-top: 0 }
+    @media (max-width: 740px) {
+      .plots, .details { grid-template-columns: minmax(0,1fr) }
+      .cards { grid-template-columns: repeat(2,minmax(0,1fr)) }
+    }
+  </style>
+</head>
+<body>
+  <!-- 页面里的中文是默认文案和兜底。界面语言由宿主在文档创建前写入 window.openinduLanguage,
+       数据到达时还会随 renderDashboard(data.language) 再带一次;两套文案见下面的 TEXT。 -->
+  <article class="summary">
+    <h2 id="title">今日生产记录</h2>
+    <span id="total"></span><span class="ok" id="ok"></span><span class="ng" id="ng"></span>
+    <span id="rate"></span><small id="counting-note">按扫码枪的每次读码结果计数</small>
+  </article>
+  <div class="section">
+    <h2 id="cycles-heading">生产周期</h2>
+    <small id="cycles-note">每个周期只统计一次。默认任一扫码器读到有效码即成功；若工位要求全部成功，则所有绑定的扫码器都须读到有效码。网关上报及未关联周期的历史明细每条计一次。</small>
+  </div>
+  <section id="cards" class="cards"></section>
+  <article style="margin-bottom:9px">
+    <div class="section">
+      <h2 id="scans-heading">扫码明细统计</h2>
+      <small id="scans-note">按当前时间统计，本周从周一开始。过去一周、一月、一年分别从 7 天、1 个月、1 年前的同一时刻起算。</small>
+    </div>
+    <div class="details">
+      <table>
+        <thead><tr>
+          <th id="th-range">时段</th><th id="th-total">总数</th><th id="th-ok">成功</th><th id="th-ng">失败</th><th id="th-rate">成功率</th>
+        </tr></thead>
+        <tbody id="ranges"></tbody>
+      </table>
+      <div id="comparison" class="chart" style="height:100%;min-height:245px"></div>
+    </div>
+  </article>
+  <section class="plots">
+    <article><h2 id="hours">今日每小时扫码量</h2><div id="hourly" class="chart"></div></article>
+    <article><h2 id="scanner">今日各设备扫码结果</h2><div id="devices" class="chart"></div></article>
+    <article><h2 id="volume">近 30 天生产记录</h2><div id="daily" class="chart"></div></article>
+    <article><h2 id="success">近 30 天扫码成功率</h2><div id="rates" class="chart"></div><small id="rate-note"></small></article>
+    <article class="wide"><h2 id="cycle-title">本月生产周期</h2><div id="cycles" class="chart"></div></article>
+    <article class="wide"><h2 id="year-title">过去一年每月扫码总量、成功量、失败量</h2><div id="yearly" class="chart"></div></article>
+  </section>
+  <script>
+    const charts = new Map()
+    for (const plot of document.querySelectorAll('.chart')) {
+      charts.set(plot.id, echarts.init(plot))
+    }
+    window.addEventListener('resize', () => charts.forEach(chart => chart.resize()))
+
+    // 两套界面文案。带参数的项写成函数,因为两种语言的语序不一样,不能靠字符串拼接。
+    const TEXT = {
+      'zh-CN': {
+        countingNote: '按扫码枪的每次读码结果计数',
+        cycles: '生产周期',
+        cyclesNote: '每个周期只统计一次。默认任一扫码器读到有效码即成功；若工位要求全部成功，则所有绑定的扫码器都须读到有效码。网关上报及未关联周期的历史明细每条计一次。',
+        scans: '扫码明细统计',
+        scansNote: '按当前时间统计，本周从周一开始。过去一周、一月、一年分别从 7 天、1 个月、1 年前的同一时刻起算。',
+        range: '时段', total: '总数', ok: '成功', ng: '失败', rate: '成功率',
+        totalSeries: '总量',
+        stopped: '设备已停止',
+        volume: trend => trend + '生产记录',
+        success: trend => trend + '扫码成功率',
+        hours: custom => custom ? '所选时段按小时汇总' : '今日每小时扫码量',
+        devices: custom => (custom ? '所选时段' : '今日') + '各设备扫码结果',
+        totalText: count => '共 ' + count + ' 条',
+        rateText: value => '成功率 ' + value,
+        cycleTitle: trend => trend + '生产周期',
+        thisMonth: '本月',
+        yearTitle: '过去一年每月扫码总量、成功量、失败量',
+        noRecords: '所选时段暂无扫码记录',
+        singlePoint: '只有一个时段有扫码记录，暂时无法形成趋势线',
+        gaps: '无扫码记录的时段留空，折线在此断开',
+        noRecordsRow: '暂无记录', unnamedDevice: '未命名设备',
+        cardParts: (ok, ng) => '成功 ' + ok + ' · 失败 ' + ng
+      },
+      en: {
+        countingNote: 'Counts every read result reported by each scanner',
+        cycles: 'Production cycles',
+        cyclesNote: 'Each cycle is counted once. By default, one valid read is enough. If the station requires all scanners to succeed, every assigned scanner must read a valid code. Each gateway report and each historical read without a cycle ID counts once.',
+        scans: 'Scan details',
+        scansNote: 'Measured from the current time. This week starts on Monday. The last week, month and year start at the same time of day, 7 days, 1 month and 1 year ago.',
+        range: 'Period', total: 'Total', ok: 'OK', ng: 'NG', rate: 'Success rate',
+        totalSeries: 'Total',
+        stopped: 'Equipment stopped',
+        volume: trend => 'Production records: ' + trend,
+        success: trend => 'Scan success rate: ' + trend,
+        hours: custom => custom ? 'Scans per hour: selected range' : 'Scans per hour today',
+        devices: custom => 'Scan results by scanner: ' + (custom ? 'selected range' : 'today'),
+        totalText: count => count + ' records in total',
+        rateText: value => 'Success rate ' + value,
+        cycleTitle: trend => 'Production cycles: ' + trend,
+        thisMonth: 'This month',
+        yearTitle: 'Monthly scans over the past year: total, OK and NG',
+        noRecords: 'No scan records in the selected range',
+        singlePoint: 'Only one period has scan records, so there is no trend line yet',
+        gaps: 'Periods without scan records are left blank, so the line breaks there',
+        noRecordsRow: 'No records', unnamedDevice: 'Unnamed device',
+        cardParts: (ok, ng) => 'OK ' + ok + ' · NG ' + ng
+      }
+    }
+    const STATIC = [
+      ['counting-note', 'countingNote'], ['cycles-heading', 'cycles'], ['cycles-note', 'cyclesNote'],
+      ['scans-heading', 'scans'], ['scans-note', 'scansNote'], ['th-range', 'range'], ['th-total', 'total'],
+      ['th-ok', 'ok'], ['th-ng', 'ng'], ['th-rate', 'rate']
+    ]
+
+    function language() {
+      const name = window.openinduLanguage
+      return name && Object.hasOwn(TEXT, name) ? name : 'zh-CN'
+    }
+
+    function applyStatic(t) {
+      document.documentElement.lang = language()
+      document.documentElement.style.setProperty('--stopped-label', JSON.stringify(t.stopped))
+      for (const [id, key] of STATIC) document.getElementById(id).textContent = t[key]
+    }
+    applyStatic(TEXT[language()])
+
+    function plot(id, categories, series, percentage = false) {
+      charts.get(id).setOption({
+        animationDuration: 260,
+        color: ['#366fa5', '#187745', '#b23d3d'],
+        tooltip: { trigger: 'axis', renderMode: 'richText', confine: true },
+        legend: { top: 0, right: 0, itemWidth: 19, itemHeight: 8 },
+        grid: { top: 36, left: 8, right: 24, bottom: 10, containLabel: true },
+        xAxis: {
+          type: 'category', data: categories, boundaryGap: id === 'comparison' || id === 'devices' || categories.length === 1,
+          axisLabel: { hideOverlap: true, width: 95, overflow: 'truncate' }
+        },
+        yAxis: {
+          type: 'value', min: 0, minInterval: 1, max: percentage ? 100 : undefined,
+          axisLabel: { formatter: percentage ? '{value}%' : '{value}' },
+          splitLine: { lineStyle: { color: '#e9eff5' } }
+        },
+        series
+      })
+    }
+
+    function counts(id, rows, t) {
+      plot(id, rows.map(row => row.Label), [
+        { name: t.totalSeries, type: 'line', data: rows.map(row => row.Total), symbolSize: 6 },
+        { name: t.ok, type: 'line', data: rows.map(row => row.Ok), symbolSize: 5 },
+        { name: t.ng, type: 'line', data: rows.map(row => row.Ng), symbolSize: 5 }
+      ])
+    }
+
+    function percent(value) {
+      return value == null ? '—' : (value * 100).toFixed(1) + '%'
+    }
+
+    window.renderDashboard = data => {
+      const t = TEXT[data.language] || TEXT['zh-CN']
+      applyStatic(t)
+      document.getElementById('title').textContent = data.title
+      document.getElementById('volume').textContent = t.volume(data.trend)
+      document.getElementById('success').textContent = t.success(data.trend)
+      document.getElementById('hours').textContent = t.hours(data.custom)
+      document.getElementById('scanner').textContent = t.devices(data.custom)
+      const summary = data.devices.reduce((sum,row) => ({
+        Total: sum.Total + row.Total, Ok: sum.Ok + row.Ok, Ng: sum.Ng + row.Ng
+      }), {Total: 0, Ok: 0, Ng: 0})
+      const ranges = document.getElementById('ranges')
+      ranges.classList.toggle('stopped', data.stopped)
+      ranges.replaceChildren()
+      for (const item of data.scans) {
+        const tr = ranges.insertRow()
+        tr.insertCell().textContent = item.Label
+        tr.insertCell().textContent = item.Total
+        const ok = tr.insertCell()
+        ok.textContent = item.Ok
+        ok.className = 'ok'
+        const ng = tr.insertCell()
+        ng.textContent = item.Ng
+        ng.className = 'ng'
+        tr.insertCell().textContent = percent(item.Total ? item.Ok / item.Total : null)
+      }
+      charts.get('comparison').resize()
+      plot('comparison', data.scans.map(row => row.Label), [
+        { type: 'bar', name: t.ok, itemStyle: { color: '#187745' }, data: data.scans.map(row => row.Ok) },
+        { type: 'bar', name: t.ng, itemStyle: { color: '#b23d3d' }, data: data.scans.map(row => row.Ng) }
+      ])
+      document.getElementById('total').textContent = t.totalText(summary.Total)
+      document.getElementById('ok').textContent = t.ok + ' ' + summary.Ok
+      document.getElementById('ng').textContent = t.ng + ' ' + summary.Ng
+      document.getElementById('rate').textContent = t.rateText(percent(summary.Total ? summary.Ok / summary.Total : null))
+      counts('daily', data.daily, t)
+      counts('hourly', data.hourly, t)
+      document.getElementById('cycle-title').textContent = t.cycleTitle(data.cycleTrend || t.thisMonth)
+      counts('cycles', data.cycles, t)
+      document.getElementById('year-title').textContent = t.yearTitle
+      counts('yearly', data.yearly, t)
+      const rateValues = data.daily.map(row => row.Total ? Number((row.Ok * 100 / row.Total).toFixed(1)) : null)
+      const observed = rateValues.filter(value => value !== null).length
+      document.getElementById('rate-note').textContent = observed === 0
+        ? t.noRecords
+        : observed === 1
+          ? t.singlePoint
+          : t.gaps
+      plot('rates', data.daily.map(row => row.Label), [{
+        type: 'line', name: t.rate, symbolSize: 6, connectNulls: false, itemStyle: { color: '#187745' },
+        data: rateValues
+      }], true)
+      const devices = data.devices.length ? data.devices : [{ Channel: t.noRecordsRow, Ok: 0, Ng: 0 }]
+      plot('devices', devices.map(row => row.Channel || row.DeviceId || t.unnamedDevice), [
+        { type: 'bar', name: t.ok, stack: 'records', barMaxWidth: 42, itemStyle: { color: '#187745' }, data: devices.map(row => row.Ok) },
+        { type: 'bar', name: t.ng, stack: 'records', barMaxWidth: 42, itemStyle: { color: '#b23d3d' }, data: devices.map(row => row.Ng) }
+      ])
+      const cards = document.getElementById('cards')
+      cards.replaceChildren()
+      for (const item of data.windows) {
+        const card = document.createElement('article')
+        card.textContent = item.name
+        const total = document.createElement('strong')
+        total.textContent = item.Total
+        const parts = document.createElement('div')
+        parts.textContent = t.cardParts(item.Ok, item.Ng)
+        const rate = document.createElement('div')
+        rate.textContent = t.rateText(percent(item.rate))
+        card.append(total, parts, rate)
+        cards.append(card)
+      }
+    }
+  </script>
+</body>
+</html>

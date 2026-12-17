@@ -1,0 +1,34 @@
+{
+  "timestampUtc": "2026-11-27T07:14:58.8085127+00:00",
+  "hardware": {
+    "machine": "TOMNEWCHAO",
+    "processors": 20
+  },
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "runtime": "8.0.22",
+  "scenario": {
+    "requests": 10000,
+    "concurrency": 512,
+    "capacity": 32,
+    "workers": 2,
+    "overloadPolicy": "Reject",
+    "sink": "in-memory durability simulator",
+    "sinkDelayMs": 1
+  },
+  "result": {
+    "processed": 36,
+    "failures": 9964,
+    "rejected": 9964,
+    "silentLoss": 0,
+    "throughputPerSecond": 35282.74,
+    "elapsedMs": 283.42,
+    "p50Ms": 0.003,
+    "p95Ms": 0.007,
+    "p99Ms": 0.013,
+    "peakWorkingSetMiB": 35.77,
+    "workingSetDeltaMiB": 8.46,
+    "cpuMs": 281.25,
+    "queuePeak": 32,
+    "queueFinal": 0
+  }
+}

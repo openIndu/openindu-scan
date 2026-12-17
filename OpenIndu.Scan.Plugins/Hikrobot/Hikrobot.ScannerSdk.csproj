@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>Hikrobot.IDMVS.ScannerSdk</AssemblyName>
+    <RootNamespace>OpenIndu.Scan.Plugins.Hikrobot</RootNamespace>
+    <HikrobotSdkRoot Condition="'$(HikrobotSdkRoot)' == ''">$(MSBuildThisFileDirectory)sdk</HikrobotSdkRoot>
+    <HikrobotManagedSdk Condition="Exists('$(HikrobotSdkRoot)\DotNet\win64\MvCodeReaderSDK.Net.dll')">$(HikrobotSdkRoot)\DotNet\win64\MvCodeReaderSDK.Net.dll</HikrobotManagedSdk>
+    <HikrobotManagedSdk Condition="'$(HikrobotManagedSdk)' == ''">$(HikrobotSdkRoot)\MvCodeReaderSDK.Net.dll</HikrobotManagedSdk>
+    <HikrobotNativeSdkRoot Condition="Exists('$(HikrobotSdkRoot)\SDK\win64')">$(HikrobotSdkRoot)\SDK\win64</HikrobotNativeSdkRoot>
+    <HikrobotNativeSdkRoot Condition="'$(HikrobotNativeSdkRoot)' == ''">$(HikrobotSdkRoot)\native</HikrobotNativeSdkRoot>
+    <OpenInduScanAssembly Condition="'$(OpenInduScanAssembly)' == ''">$(MSBuildThisFileDirectory)..\..\OpenIndu.Scan\bin\$(Configuration)\net8.0-windows\OpenIndu.Scan.dll</OpenInduScanAssembly>
+    <!-- Build the optional adapter directly into the host's dynamic plugin directory. -->
+    <OutputPath Condition="'$(ScannerPluginOutputRoot)' == ''">..\..\OpenIndu.Scan\bin\$(Configuration)\net8.0-windows\plugins\scanners\hikrobot\</OutputPath>
+    <OutputPath Condition="'$(ScannerPluginOutputRoot)' != ''">$(ScannerPluginOutputRoot)hikrobot\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\OpenIndu.Scan\OpenIndu.Scan.csproj" ReferenceOutputAssembly="false" />
+    <Reference Include="OpenIndu.Scan" HintPath="$(OpenInduScanAssembly)" Private="false" />
+    <Reference Include="MvCodeReaderSDK.Net" HintPath="$(HikrobotManagedSdk)" Private="true" />
+    <Content Include="$(HikrobotNativeSdkRoot)\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="ValidateHikrobotSdk" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(OpenInduScanAssembly)')" Text="OpenIndu.Scan.dll was not found. Build the main app before building scanner SDK plugins." />
+    <Error Condition="!Exists('$(HikrobotManagedSdk)')" Text="HIKROBOT MvCodeReaderSDK.Net.dll not found. Set HikrobotSdkRoot to the flattened SDK directory or Modules\MvCodeReaderSDK from the IDMVS development package." />
+    <Error Condition="!Exists('$(HikrobotNativeSdkRoot)\MvCodeReaderCtrl.dll')" Text="HIKROBOT native SDK runtime not found. Expected native\MvCodeReaderCtrl.dll or SDK\win64\MvCodeReaderCtrl.dll under HikrobotSdkRoot." />
+  </Target>
+</Project>

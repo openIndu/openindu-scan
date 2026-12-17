@@ -1,0 +1,17 @@
+name: .NET tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test OpenIndu.Scan.sln --configuration Release
+      - name: Ingestion gateway smoke benchmark
+        run: dotnet run --project OpenIndu.Scan.Benchmarks --configuration Release -- --requests 10000 --concurrency 128 --capacity 1024 --workers 4

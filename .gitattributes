@@ -1,0 +1,6 @@
+# 二进制文件不做换行转换(lib\plc4net 里是编译出的程序集)
+*.dll binary
+*.exe binary
+*.ico binary
+*.jpg binary
+*.png binary

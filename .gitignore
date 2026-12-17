@@ -1,0 +1,27 @@
+# Build outputs
+bin/
+obj/
+
+# Locally supplied vendor SDK packages, DLLs, and manuals. Keep project-authored
+# integration/research documentation under docs/ tracked separately.
+/vendor/
+OpenIndu.Scan.Plugins/vendor/
+/OpenIndu.Scan.Plugins/Keyence/sdk/
+/OpenIndu.Scan.Plugins/Hikrobot/sdk/
+
+# Local historical worktree snapshots and review artifacts
+/.local-archive/
+
+# IDE
+.vs/
+*.user
+*.suo
+
+# Runtime data (local database, exports, logs)
+data/
+export/
+logs/
+
+# OS
+Thumbs.db
+Desktop.ini
