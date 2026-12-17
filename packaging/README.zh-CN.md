@@ -6,7 +6,7 @@
 
 ## 安装范围与数据
 
-- MSI 是 x64、当前 Windows 用户范围安装，不需要管理员权限。程序及 .NET 运行时以单文件形式打包；文化区 satellite assemblies 合并在主 EXE 内，安装目录保留主程序、配置、`resources` 和 `licenses`，不散落各语言目录和运行时 DLL。
+- MSI 是 x64、当前 Windows 用户范围安装，不需要管理员权限。程序及 .NET 运行时以单文件形式打包；界面文案集中放在安装目录的 `language` 文件夹（`en.json` 与 `zh-CN.json`），图片和看板页面放在 `resources`，许可文档放在 `licenses`。
 - 程序安装在 `%LocalAppData%\Programs\openIndu Scan`，开始菜单创建快捷方式。当前程序把 `config.json`、`data\records.db` 和日志放在程序目录下，因此选择当前用户可写的安装位置。
 - 安装器会创建开始菜单与桌面快捷方式，并在 Windows“设置 > 应用 > 已安装的应用”注册卸载项；开始菜单也提供“Uninstall openIndu Scan”入口。
 - 卸载不会主动删除安装目录中由程序运行时生成的配置、数据库和日志。重新安装相同路径时，现有数据保留。
