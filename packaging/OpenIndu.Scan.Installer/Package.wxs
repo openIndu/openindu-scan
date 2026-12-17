@@ -1,0 +1,51 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="openIndu Scan"
+    Manufacturer="openIndu"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="D678F25B-C54D-4AB0-970E-239A43477F11"
+    Scope="perUser"
+    InstallerVersion="500">
+    <SummaryInformation Description="openIndu Scan Windows installer" Manufacturer="openIndu" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of openIndu Scan is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="OpenInduScanIcon" SourceFile="..\..\OpenIndu.Scan\resources\openindu.ico" />
+
+    <Feature Id="Complete" Title="openIndu Scan" Level="1">
+      <ComponentGroupRef Id="PayloadComponents" />
+      <ComponentGroupRef Id="PayloadDirectoryCleanup" />
+
+      <Component Id="RemoveInstallFolder" Directory="INSTALLFOLDER">
+        <CreateFolder />
+        <RemoveFolder Id="RemoveInstallFolderOnUninstall" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\openIndu\Scan" Name="InstallFolder" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="RemoveProgramsFolder" Directory="ProgramsFolder">
+        <CreateFolder />
+        <RemoveFolder Id="RemoveProgramsFolderOnUninstall" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\openIndu\Scan" Name="ProgramsFolder" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <Component Id="StartMenuShortcut" Directory="OpenInduScanStartMenuFolder">
+        <Shortcut
+          Id="OpenInduScanShortcut"
+          Name="openIndu Scan"
+          Description="Industrial barcode acquisition and traceability"
+          Target="[INSTALLFOLDER]OpenIndu.Scan.exe"
+          WorkingDirectory="INSTALLFOLDER"
+          Icon="OpenInduScanIcon" />
+        <RemoveFolder Id="RemoveStartMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\openIndu\Scan" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </Feature>
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="openIndu Scan" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="OpenInduScanStartMenuFolder" Name="openIndu Scan" />
+    </StandardDirectory>
+  </Package>
+</Wix>

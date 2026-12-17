@@ -2,6 +2,7 @@ name: .NET tests
 
 on:
   push:
+    branches: ['**']
   pull_request:
 
 jobs:
@@ -15,3 +16,8 @@ jobs:
       - run: dotnet test OpenIndu.Scan.sln --configuration Release
       - name: Ingestion gateway smoke benchmark
         run: dotnet run --project OpenIndu.Scan.Benchmarks --configuration Release -- --requests 10000 --concurrency 128 --capacity 1024 --workers 4
+      - name: Publish MSI payload
+        run: dotnet publish OpenIndu.Scan/OpenIndu.Scan.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/publish -p:Version=0.0.1 -p:BuildScannerPlugins=false
+      - name: Build MSI package
+        shell: pwsh
+        run: ./packaging/Build-Msi.ps1 -Version 0.0.1 -PublishRoot "$env:GITHUB_WORKSPACE\artifacts\publish"

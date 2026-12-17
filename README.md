@@ -143,6 +143,10 @@ dotnet test OpenIndu.Scan.sln -c Release
 dotnet run --project OpenIndu.Scan -c Release
 ```
 
+## Windows installer
+
+Tagged releases publish a self-contained Windows x64 MSI on the [GitHub Releases](https://github.com/openIndu/openindu-scan/releases) page. The MSI installs for the current Windows user and creates a Start menu shortcut. Microsoft Edge WebView2 Runtime is required for the dashboard; scanner vendor SDKs are not bundled.
+
 The default configuration uses simulation mode. Validate IP addresses, trigger commands, framing, encoding, no-read text, and PLC write-back before enabling real-device mode.
 
 The solution builds the bundled KEYENCE and HIKROBOT adapters into the host's `plugins/scanners/{brand}` directory automatically. The application discovers these adapters at startup; no deployment command is required for normal builds. To rebuild and deploy only the adapters, you can also run:

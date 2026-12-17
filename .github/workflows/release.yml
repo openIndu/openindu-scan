@@ -1,0 +1,53 @@
+name: Windows MSI release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run CI tests
+        run: dotnet test OpenIndu.Scan.sln --configuration Release
+
+      - name: Run ingestion gateway smoke benchmark
+        run: dotnet run --project OpenIndu.Scan.Benchmarks --configuration Release -- --requests 10000 --concurrency 128 --capacity 1024 --workers 4
+
+      - name: Validate release tag
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
+            throw "Release tags must use vMAJOR.MINOR.PATCH (optionally with a fourth numeric component). Got: $env:GITHUB_REF_NAME"
+          }
+          "PRODUCT_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Publish self-contained Windows application
+        run: >-
+          dotnet publish OpenIndu.Scan/OpenIndu.Scan.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          --output artifacts/publish
+          -p:Version=${{ env.PRODUCT_VERSION }}
+          -p:BuildScannerPlugins=false
+
+      - name: Build MSI
+        shell: pwsh
+        run: ./packaging/Build-Msi.ps1 -Version $env:PRODUCT_VERSION -PublishRoot "$env:GITHUB_WORKSPACE\artifacts\publish"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" artifacts/installer/*.msi artifacts/installer/*.sha256 --title "openIndu Scan ${{ github.ref_name }}" --generate-notes

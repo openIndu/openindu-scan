@@ -1,6 +1,9 @@
 # Build outputs
 bin/
 obj/
+/artifacts/
+/packaging/artifacts/
+/packaging/OpenIndu.Scan.Installer/GeneratedPayload.wxs
 
 # Locally supplied vendor SDK packages, DLLs, and manuals. Keep project-authored
 # integration/research documentation under docs/ tracked separately.
