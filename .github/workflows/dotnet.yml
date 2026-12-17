@@ -2,6 +2,7 @@ name: .NET tests
 
 on:
   push:
+    branches: ['**']
   pull_request:
 
 jobs:
@@ -15,3 +16,17 @@ jobs:
       - run: dotnet test OpenIndu.Scan.sln --configuration Release
       - name: Ingestion gateway smoke benchmark
         run: dotnet run --project OpenIndu.Scan.Benchmarks --configuration Release -- --requests 10000 --concurrency 128 --capacity 1024 --workers 4
+      - name: Publish single-file MSI payload
+        run: dotnet publish OpenIndu.Scan/OpenIndu.Scan.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/publish-msi -p:Version=0.0.1 -p:BuildScannerPlugins=false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+      - name: Build MSI package
+        shell: pwsh
+        run: ./packaging/Build-Msi.ps1 -Version 0.0.1 -PublishRoot "$env:GITHUB_WORKSPACE\artifacts\publish-msi"
+      - name: Upload MSI for manual validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: openIndu-Scan-0.0.1-win-x64-msi
+          path: |
+            artifacts/installer/openIndu-Scan-0.0.1-win-x64.msi
+            artifacts/installer/openIndu-Scan-0.0.1-win-x64.msi.sha256
+          if-no-files-found: error
+          retention-days: 14

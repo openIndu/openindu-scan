@@ -214,6 +214,18 @@ public sealed class TranslationTableTests
     }
 
     [Fact]
+    public void LanguageCatalogs_AreLoadedFromTheLanguageFolder()
+    {
+        var languageDirectory = Path.Combine(AppContext.BaseDirectory, "language");
+        Assert.True(File.Exists(Path.Combine(languageDirectory, "en.json")));
+        Assert.True(File.Exists(Path.Combine(languageDirectory, "zh-CN.json")));
+        Assert.NotEmpty(Strings.English);
+        Assert.Equal(Strings.English.Keys.OrderBy(key => key, StringComparer.Ordinal),
+            Strings.Chinese.Keys.OrderBy(key => key, StringComparer.Ordinal));
+        Assert.All(Strings.Chinese, entry => Assert.Equal(entry.Key, entry.Value));
+    }
+
+    [Fact]
     public void EveryEnglishEntry_IsStillUsed_ByALiteralOrAKnownDynamicLookup()
     {
         var used = new HashSet<string>(Sources().Where(item => !item.File.EndsWith("Core/Strings.cs"))

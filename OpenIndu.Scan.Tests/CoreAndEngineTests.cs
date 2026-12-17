@@ -449,6 +449,9 @@ public class ScanEngineSimTests : IDisposable
     public async Task AutoMode_FullCycle_SavesRecord()
     {
         var cfg = SimConfig();
+        // This test verifies one completed cycle. Keep the next simulated PLC
+        // request well beyond the time needed to observe and stop the engine.
+        cfg.SimTriggerIntervalMs = 2000;
         var saved = new TaskCompletionSource<ScanRecord>(TaskCreationOptions.RunContinuationsAsynchronously);
         var sequence = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var engine = new ScanEngine(cfg, _db, () => "tester");

@@ -1,0 +1,15 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <SuppressIces>ICE60;ICE91</SuppressIces>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">0.0.1</ProductVersion>
+    <BrandingBanner Condition="'$(BrandingBanner)' == ''">$(MSBuildThisFileDirectory)BrandingBanner.bmp</BrandingBanner>
+    <DefineConstants>ProductVersion=$(ProductVersion);BrandingBanner=$(BrandingBanner)</DefineConstants>
+    <OutputName>openIndu-Scan-$(ProductVersion)-win-x64</OutputName>
+    <OutputPath>$(MSBuildThisFileDirectory)..\..\artifacts\installer\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="6.0.2" />
+  </ItemGroup>
+</Project>
