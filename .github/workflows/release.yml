@@ -28,8 +28,8 @@ jobs:
         shell: pwsh
         run: |
           $version = $env:GITHUB_REF_NAME -replace '^v', ''
-          if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
-            throw "Release tags must use vMAJOR.MINOR.PATCH (optionally with a fourth numeric component). Got: $env:GITHUB_REF_NAME"
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Release tags must use vMAJOR.MINOR.PATCH. Got: $env:GITHUB_REF_NAME"
           }
           "PRODUCT_VERSION=$version" >> $env:GITHUB_ENV
 
@@ -48,6 +48,7 @@ jobs:
         run: ./packaging/Build-Msi.ps1 -Version $env:PRODUCT_VERSION -PublishRoot "$env:GITHUB_WORKSPACE\artifacts\publish"
 
       - name: Publish GitHub Release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" artifacts/installer/*.msi artifacts/installer/*.sha256 --title "openIndu Scan ${{ github.ref_name }}" --generate-notes
+        run: gh release create "${{ github.ref_name }}" "artifacts/installer/openIndu-Scan-${{ env.PRODUCT_VERSION }}-win-x64.msi" "artifacts/installer/openIndu-Scan-${{ env.PRODUCT_VERSION }}-win-x64.msi.sha256" --title "openIndu Scan ${{ github.ref_name }}" --generate-notes
