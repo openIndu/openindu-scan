@@ -8,4 +8,7 @@
     <OutputName>openIndu-Scan-$(ProductVersion)-win-x64</OutputName>
     <OutputPath>$(MSBuildThisFileDirectory)..\..\artifacts\installer\</OutputPath>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="6.0.2" />
+  </ItemGroup>
 </Project>
